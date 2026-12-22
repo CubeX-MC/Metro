@@ -1,7 +1,5 @@
 package org.cubexmc.metro.service
 
-import java.util.function.Function
-
 /**
  * Shared display helpers for command views.
  */
@@ -18,26 +16,6 @@ class CommandDisplayService {
         fun totalPages(): Int = totalPages
         fun totalItems(): Int = totalItems
         fun pageSize(): Int = pageSize
-    }
-
-    class HelpPage(
-        private val header: String,
-        private val lines: List<String>,
-        private val page: Int,
-        private val totalPages: Int,
-    ) {
-        fun header(): String = header
-        fun lines(): List<String> = lines
-        fun page(): Int = page
-        fun totalPages(): Int = totalPages
-    }
-
-    class HelpSection(
-        private val header: String,
-        private val lines: List<String>,
-    ) {
-        fun header(): String = header
-        fun lines(): List<String> = lines
     }
 
     fun <T> paginate(items: List<T>?, requestedPage: Int?): Page<T> = paginate(items, requestedPage, DEFAULT_PAGE_SIZE)
@@ -63,24 +41,7 @@ class CommandDisplayService {
         return Page(pageItems, page, totalPages, totalItems, pageSize)
     }
 
-    fun helpPage(
-        messageResolver: Function<String, String>,
-        headerKey: String,
-        lineKeys: List<String>,
-        requestedPage: Int?,
-    ): HelpPage {
-        val keyPage = paginate(lineKeys, requestedPage)
-        val lines = keyPage.items().map { key -> messageResolver.apply(key) }
-        val header = pageHeader(messageResolver.apply(headerKey), keyPage)
-        return HelpPage(header, lines, keyPage.page(), keyPage.totalPages())
-    }
-
     fun pageHeader(header: String, page: Page<*>): String = header + " §e(" + page.page() + "/" + page.totalPages() + ")"
-
-    fun helpSection(messageResolver: Function<String, String>, headerKey: String, lineKeys: List<String>?): HelpSection {
-        val lines = (lineKeys ?: emptyList()).map { key -> messageResolver.apply(key) }
-        return HelpSection(messageResolver.apply(headerKey), lines)
-    }
 
     companion object {
         const val DEFAULT_PAGE_SIZE: Int = 8

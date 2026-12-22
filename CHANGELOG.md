@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Starts without Vault (2026-12-22)**: 1.1.x registered a Vault listener unconditionally and failed to enable on servers without Vault. The listener is now registered only when Vault is enabled.
+- **Help, usage and typo correction (2026-12-22)**: `/m help [command]` lists only what the sender may run, players can click a line to fill it in, a wrong argument shows the usage of that one command, and a mistyped subcommand gets one suggestion. Command names and permission nodes are unchanged. Read-only commands (`line info`, `line stops`, `line portals`, `line routeinfo`, `line priceinfo`) also work on the console. Language v5 adds the new texts and keeps edited ones.
+- **Missing texts (2026-12-22)**: creating a stop that already exists, deleting one that does not, and teleporting to a stop without a stop point showed raw language keys; all seven languages now have the text.
+- **Paper 26.4.1 (2026-12-22)**: enable, a set of console commands, reload and shutdown checked on build 83 (alpha), also without Vault. As before, Minecraft 26.1 and later use the built-in Bukkit commands instead of Cloud.
+
+- **Bukkit fallback console commands**: the fallback bridge (used when cloud-bukkit is incompatible with the current server internals) passed a console `CommandSender` into `Player` parameters, so `/m gui` and player-context subcommands on the console logged `IllegalArgumentException: argument type mismatch` plus a SEVERE stack. Argument building now checks `Player` before `CommandSender`, and a non-player sender gets the localized "players only" message. Regression tests cover the argument-type rules.
+- **Scheduler convergence (`MR-C01`, batch 2)**: all remaining `SchedulerUtil` dispatch call sites in `src/main` now use the native `CubexScheduler` API with `CubexTask` handles; cancel/disable/self-cancel/timing semantics are covered by tests. The sync-teleport and tick-counter helpers plus the `SchedulerUtil`/`LegacySchedulerAdapter` shim are deliberately retained (no production dispatch call sites left; Folia in-game regression pending). See `docs/scheduler-convergence-2026-10-18.md`.
+
 - **Scoreboard compatibility**: upgrade the bundled ScoreboardLibrary from 2.7.4 to 2.8.2, adding the upstream Paper/Spigot 26.2 packet adapter support that avoids falling back to an invisible sidebar solely because of the server version. Keep the Java 17 / Spigot 1.18.2 build baseline.
 
 - **Building workflow**: create complete stops from selection, standing powered rail and facing; optional names and contextual stop IDs for linking and editing, with overlap protection and language v4 migration.

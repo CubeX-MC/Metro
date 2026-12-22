@@ -23,8 +23,8 @@ import org.cubexmc.metro.service.TicketService
 import org.cubexmc.metro.train.TrainMovementTask
 import org.cubexmc.metro.util.MetroConstants
 import org.cubexmc.metro.util.OwnershipUtil
-import org.cubexmc.metro.util.SchedulerUtil
 import org.cubexmc.metro.util.SoundUtil
+import org.cubexmc.scheduler.CubexTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
@@ -47,14 +47,13 @@ class PlayerInteractListener(
     /** 用于跟踪站点的矿车生成状态，键为站点ID，值为时间戳 */
     private val pendingMinecarts: MutableMap<String, Long> = ConcurrentHashMap()
 
-    private val pendingMinecartCleanupTaskId: Any? =
+    private val pendingMinecartCleanupTaskId: CubexTask? =
         if (!scheduleCleanupTask) {
             null
         } else {
             // 定期清理过期的矿车等待记录，每分钟一次
-            SchedulerUtil.globalRun(
-                plugin,
-                {
+            plugin.taskScheduler.runGlobalTimer(
+                Runnable {
                     val currentTime = System.currentTimeMillis()
                     val timeout = plugin.configFacade.getMinecartPendingTimeout()
                     pendingMinecarts.entries.removeIf { currentTime - it.value > timeout }
@@ -137,7 +136,11 @@ class PlayerInteractListener(
         )
 
         // 设置一个任务，在冷却时间后清除记录
-        SchedulerUtil.entityRun(plugin, player, { lastInteractTime.remove(playerId) }, cooldown / TICKS_TO_MILLIS, -1L)
+        plugin.taskScheduler.runAtEntityLater(
+            player,
+            Runnable { lastInteractTime.remove(playerId) },
+            cooldown / TICKS_TO_MILLIS,
+        )
     }
 
     /**
@@ -410,13 +413,11 @@ class PlayerInteractListener(
         // 显示等待信息
         player.sendMessage(plugin.languageManager.getMessage("interact.train_coming"))
 
-        // 延迟生成矿车，使用实体调度器以确保在正确的线程执行
-        SchedulerUtil.regionRun(
-            plugin,
+        // 延迟生成矿车，使用区域调度器以确保在正确的线程执行
+        plugin.taskScheduler.runAtLocationLater(
             location,
-            { spawnMinecartNow(player, stop, line, ticketTransaction, location, spawnLocation, stopId) },
+            Runnable { spawnMinecartNow(player, stop, line, ticketTransaction, location, spawnLocation, stopId) },
             spawnDelay,
-            -1L,
         )
     }
 
@@ -562,7 +563,7 @@ class PlayerInteractListener(
      * 插件关闭时清理运行状态
      */
     fun shutdown() {
-        SchedulerUtil.cancelTask(pendingMinecartCleanupTaskId)
+        pendingMinecartCleanupTaskId?.cancel()
         lastInteractTime.clear()
         pendingMinecarts.clear()
     }

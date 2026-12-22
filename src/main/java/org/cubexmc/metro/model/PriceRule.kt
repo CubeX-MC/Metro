@@ -157,7 +157,7 @@ class PriceRule {
 
     fun serialize(): Map<String, Any> {
         val map = HashMap<String, Any>()
-        map["mode"] = mode.name.lowercase(Locale.getDefault())
+        map["mode"] = mode.name.lowercase(Locale.ROOT)
         map["base_price"] = basePrice
         if (mode == PricingMode.DISTANCE) {
             map["per_block_rate"] = perBlockRate
@@ -223,7 +223,7 @@ class PriceRule {
             val rule = PriceRule()
             if (map.containsKey("mode")) {
                 try {
-                    rule.setMode(PricingMode.valueOf((map["mode"] as String).uppercase(Locale.getDefault())))
+                    rule.setMode(PricingMode.valueOf((map["mode"] as String).uppercase(Locale.ROOT)))
                 } catch (_: IllegalArgumentException) {
                     rule.setMode(PricingMode.FLAT)
                 }

@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":modules:cubex-core"))
     implementation(project(":modules:cubex-config"))
     implementation(project(":modules:cubex-i18n"))
+    implementation(project(":modules:cubex-command"))
     implementation(project(":modules:cubex-scheduler"))
     implementation(project(":modules:cubex-spatial"))
     implementation(project(":modules:cubex-gui"))

@@ -10,7 +10,7 @@ object GuiColors {
             return Material.WHITE_WOOL
         }
 
-        val code = colorCode.replace("&", "").lowercase(Locale.getDefault())
+        val code = colorCode.replace("&", "").lowercase(Locale.ROOT)
 
         return when (code) {
             "0" -> Material.BLACK_WOOL

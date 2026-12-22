@@ -21,7 +21,6 @@ import org.cubexmc.metro.model.Line
 import org.cubexmc.metro.model.RoutePoint
 import org.cubexmc.metro.util.MetroConstants
 import org.cubexmc.metro.util.OwnershipUtil
-import org.cubexmc.metro.util.SchedulerUtil
 import org.cubexmc.metro.util.VersionUtil
 
 /**
@@ -196,8 +195,7 @@ class RailProtectionManager(private val plugin: Metro) : Listener {
         val anchor = scan.blocks.first()
         val location = Location(scan.world, anchor.x + 0.5, anchor.y.toDouble(), anchor.z + 0.5)
         try {
-            SchedulerUtil.regionRun(
-                plugin,
+            plugin.taskScheduler.runAtLocation(
                 location,
                 Runnable {
                     try {
@@ -212,8 +210,6 @@ class RailProtectionManager(private val plugin: Metro) : Listener {
                         completion.completeExceptionally(throwable)
                     }
                 },
-                0L,
-                -1L,
             )
         } catch (throwable: Throwable) {
             completion.completeExceptionally(throwable)

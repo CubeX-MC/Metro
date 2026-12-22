@@ -39,7 +39,7 @@ This dependency update makes no config/data schema changes. Reverting it restore
 
 - Spigot: supported for core gameplay and administration features.
 - Paper: supported and recommended for production servers.
-- Folia: marked `folia-supported: true`; Metro routes entity, region, global, and async work through `cubex-scheduler`, using `CubexScheduler` directly or the remaining `SchedulerUtil` compatibility calls.
+- Folia: marked `folia-supported: true`; Metro routes entity, region, global, and async work through `cubex-scheduler`'s native `CubexScheduler` API. `SchedulerUtil` is only kept for synchronous teleport and tick helpers (see `docs/scheduler-convergence-2026-10-18.md`).
 
 ## Optional Dependencies
 

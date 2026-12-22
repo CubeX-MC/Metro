@@ -42,7 +42,6 @@ import org.cubexmc.metro.update.DataFileUpdater
 import org.cubexmc.metro.update.MetroMigrations
 import org.cubexmc.metro.util.MetroConstants
 import org.cubexmc.metro.util.MinecartEjector
-import org.cubexmc.metro.util.SchedulerUtil
 import org.cubexmc.metro.util.VersionUtil
 import org.cubexmc.scheduler.CubexScheduler
 import org.incendo.cloud.annotations.AnnotationParser
@@ -168,7 +167,7 @@ class Metro : CubexPlugin() {
         MetroMigrations.ensureLanguageResources(this)
         MetroMigrations.migrateBundledLanguages(this)
         languageManager = LanguageManager(this)
-        saveCoordinator = SaveCoordinator(logger) { command -> SchedulerUtil.asyncRun(this, command, 0L) }
+        saveCoordinator = SaveCoordinator(logger) { command -> taskScheduler.runAsync(command) }
 
         // 初始化管理器
         lineManager = LineManager(this)
@@ -192,7 +191,7 @@ class Metro : CubexPlugin() {
         // 初始化经济集成
         val economy = VaultIntegration(this)
         vaultIntegration = economy
-        Bukkit.getPluginManager().registerEvents(economy, this)
+        economy.registerEventsIfAvailable()
         if (economy.isEnabled) {
             logger.info("Vault economy integration enabled.")
         } else {

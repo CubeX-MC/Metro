@@ -21,7 +21,6 @@ import org.cubexmc.metro.model.Portal
 import org.cubexmc.metro.train.TrainMovementTask
 import org.cubexmc.metro.util.MetroConstants
 import org.cubexmc.metro.util.MinecartEjector
-import org.cubexmc.metro.util.SchedulerUtil
 
 /**
  * 管理矿车传送门的加载、保存、查询和传送逻辑。
@@ -246,8 +245,7 @@ class PortalManager(private val plugin: Metro) {
         val isMetroCart = minecartKey != null && sourcePdc.hasFlag(minecartKey)
         val teleportDelay = plugin.configFacade.getPortalTeleportDelay()
 
-        SchedulerUtil.entityRun(
-            plugin,
+        plugin.taskScheduler.runAtEntityLater(
             sourceCart,
             Runnable {
                 if (sourceCart.isValid) {
@@ -255,11 +253,9 @@ class PortalManager(private val plugin: Metro) {
                 }
             },
             teleportDelay.toLong(),
-            -1L,
         )
 
-        SchedulerUtil.regionRun(
-            plugin,
+        plugin.taskScheduler.runAtLocationLater(
             destination,
             Runnable {
                 val destWorld = worldOf(destination) ?: return@Runnable
@@ -278,8 +274,7 @@ class PortalManager(private val plugin: Metro) {
                 if (finalPassenger != null && finalPassenger.isOnline) {
                     plugin.bedrockCompatibility.teleportAndMountPassenger(finalPassenger, destination, newCart)
                         .thenAccept { success ->
-                            SchedulerUtil.regionRun(
-                                plugin,
+                            plugin.taskScheduler.runAtLocationLater(
                                 destination,
                                 Runnable {
                                     if (!success) {
@@ -302,7 +297,6 @@ class PortalManager(private val plugin: Metro) {
                                     }
                                 },
                                 2L,
-                                -1L,
                             )
                         }
                 } else {
@@ -315,7 +309,6 @@ class PortalManager(private val plugin: Metro) {
                 playEffects(destination)
             },
             teleportDelay.toLong(),
-            -1L,
         )
 
         if (finalPassenger != null && teleportDelay > 0) {

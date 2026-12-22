@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Metro Plugin English Language File
 
 # Basic Information
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>Metro plugin enabled!"
   disabled: "<red>Metro plugin disabled!"
   reload: "<green>Configuration reloaded successfully."
+  reload_failed: "<red>Reload aborted: the configuration could not be upgraded. See the server log."
   no_permission: "<red>You don't have permission to use this command."
   players_only: "<red>This command can only be used by players."
 
 # Command Related Messages
 command:
+  guide:
+    unknown: "<red>Unknown subcommand: <white><input>"
+    did_you_mean: "<gray>Did you mean: <yellow><command> <dark_gray>(click to fill in)"
+    usage: "<red>Missing or invalid arguments. Usage:"
+    click_hint: "<gray>Click to fill in <yellow><command>"
+    page: "<gray>Page <page>/<pages> · <yellow>Click for more <dark_gray>(<command>)"
+    invalid_number: "<red>A number is needed here: <white><input>"
+    failed: "<red>The command failed. See the server log for details."
   # Main command help
   help_header: "<green>===== Metro Admin Command Help ====="
   help_line: "<green>Command: <gold>/m line <white>- Manage metro lines (use /m line for subcommands)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>Stop not found: <stop_id>"
   stoppoint_not_set: "<red>Stop <stop_name> has no stopping point set."
   tp_success: "<green>Teleported to <stop_name>."
+  tp_no_point: "<red>Stop <stop_name> has no stop point yet, so you cannot teleport there."
   
   # Custom Title Related
   title_type_invalid: "<red>Invalid title type: <title_type>"

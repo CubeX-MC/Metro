@@ -44,14 +44,15 @@ flowchart TD
 
 ## Scheduler Policy
 
-Metro uses `cubex-scheduler` (`CubexScheduler` backed by FoliaLib) for Paper/Bukkit and Folia. The remaining `SchedulerUtil` calls delegate through `LegacySchedulerAdapter` while call sites migrate to the native API.
+Metro uses `cubex-scheduler` (`CubexScheduler` backed by FoliaLib) for Paper/Bukkit and Folia. Since 2026-10-18 every production scheduling call site uses the native `CubexScheduler` API; the remaining `SchedulerUtil` calls are the synchronous-teleport and tick helpers described below (see `scheduler-convergence-2026-10-18.md`).
 
 - Global tasks are for plugin-level work that does not touch a specific entity or region, such as autosave coordination and delayed map refresh requests.
 - Entity tasks are required when reading or mutating a player, minecart, or other entity. Ride display updates, countdowns, and minecart session tasks should stay on the entity scheduler.
 - Region tasks are required when reading or mutating world or block state at a specific location. Spawning minecarts, portal destination work, and rail/block checks should be scheduled by location.
 - Async tasks are only for file I/O, serialization work on already-created snapshots, or other non-Bukkit work. Async code must not access Bukkit worlds, entities, blocks, inventories, or player state.
 - Chat input callbacks run through the plugin-level `CubexScheduler` on the player's entity scheduler. GUI inventory resynchronization uses the same scheduler with a one-tick delay.
-- Remaining `SchedulerUtil` paths log one warning if a Folia scheduling call returns a Bukkit task. That fallback is not considered fully Folia-safe.
+- Native entity scheduling skips/retires work when the target entity is already retired, on Folia **and** Paper. Do not fall back to the legacy adapter for "must run even after retirement" cleanup: use `runAtEntityLater(entity, task, retired, delay)` and put the cleanup in `retired`.
+- `SchedulerUtil.teleportEntity` is retained on purpose: it performs a synchronous `entity.teleport(...)` on Paper, while `CubexScheduler.teleportAsync` uses the asynchronous teleport path; changing that would alter mount/leash/passenger-tree timing in the same tick. `SchedulerUtil` legacy scheduling shims have no production call sites and are kept only as a compatibility fallback until a dedicated cleanup.
 
 Rail-protection index rebuilds first create immutable coordinate snapshots. On
 Folia, candidate blocks are grouped by world and chunk, read through the region

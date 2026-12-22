@@ -255,7 +255,7 @@ class ConfigFacade(private val plugin: Metro) {
                     val blockSection = worldsSection.getConfigurationSection(worldName)
                     if (blockSection != null) {
                         for (blockName in blockSection.getKeys(false)) {
-                            worldMap[blockName.uppercase(Locale.getDefault())] = blockSection.getDouble(blockName)
+                            worldMap[blockName.uppercase(Locale.ROOT)] = blockSection.getDouble(blockName)
                         }
                     }
                     blockSpeedMap[worldName] = worldMap
@@ -266,7 +266,7 @@ class ConfigFacade(private val plugin: Metro) {
             val blockSpeedSection = plugin.config.getConfigurationSection("speed_control.block_speed_map")
             if (blockSpeedSection != null) {
                 for (key in blockSpeedSection.getKeys(false)) {
-                    defaultMap[key.uppercase(Locale.getDefault())] =
+                    defaultMap[key.uppercase(Locale.ROOT)] =
                         plugin.config.getDouble("speed_control.block_speed_map.$key")
                 }
             }
@@ -274,7 +274,7 @@ class ConfigFacade(private val plugin: Metro) {
         }
 
         mapIntegrationEnabled = plugin.config.getBoolean("map_integration.enabled", false)
-        mapProvider = (plugin.config.getString("map_integration.provider", "AUTO") ?: "AUTO").uppercase(Locale.getDefault())
+        mapProvider = (plugin.config.getString("map_integration.provider", "AUTO") ?: "AUTO").uppercase(Locale.ROOT)
         mapMarkerSetLabel = plugin.config.getString("map_integration.marker_set_label", "Metro Network") ?: "Metro Network"
         mapDefaultVisible = plugin.config.getBoolean("map_integration.default_visible", true)
         mapLineWidth = plugin.config.getInt("map_integration.line_width", 3)
@@ -294,7 +294,7 @@ class ConfigFacade(private val plugin: Metro) {
 
         portalsEnabled = plugin.config.getBoolean("portals.enabled", true)
         portalTriggerBlock = (plugin.config.getString("portals.trigger_block", "CRYING_OBSIDIAN") ?: "CRYING_OBSIDIAN")
-            .uppercase(Locale.getDefault())
+            .uppercase(Locale.ROOT)
         portalTeleportDelay = plugin.config.getInt("portals.teleport_delay", 5)
         portalEffectParticles = plugin.config.getBoolean("portals.effects.particles", true)
         portalEffectSound = plugin.config.getBoolean("portals.effects.sound", true)
@@ -332,13 +332,13 @@ class ConfigFacade(private val plugin: Metro) {
 
         val toolName = plugin.config.getString("settings.selection_tool", "GOLDEN_SHOVEL") ?: "GOLDEN_SHOVEL"
         selectionTool = try {
-            Material.valueOf(toolName.uppercase(Locale.getDefault()))
+            Material.valueOf(toolName.uppercase(Locale.ROOT))
         } catch (exception: IllegalArgumentException) {
             plugin.logger.warning("Invalid selection tool in config: $toolName, using default GOLDEN_SHOVEL")
             Material.GOLDEN_SHOVEL
         }
 
-        val name = selectionTool.name.lowercase(Locale.getDefault()).replace('_', ' ')
+        val name = selectionTool.name.lowercase(Locale.ROOT).replace('_', ' ')
         val result = StringBuilder()
         for (word in name.split(" ")) {
             if (word.isNotEmpty()) {

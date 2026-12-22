@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Metro 插件中文语言文件
 
 # 基本信息
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>地铁插件已启用!"
   disabled: "<red>地铁插件已禁用!"
   reload: "<green>配置重新加载完成。"
+  reload_failed: "<red>重新加载已中止：配置文件升级失败，详情请查看服务端日志。"
   no_permission: "<red>你没有权限使用此命令。"
   players_only: "<red>该命令仅限玩家使用。"
 
 # 命令相关消息
 command:
+  guide:
+    unknown: "<red>未知子命令: <white><input>"
+    did_you_mean: "<gray>你是不是想输入: <yellow><command> <dark_gray>(点击填入)"
+    usage: "<red>参数不完整或格式不对，正确用法："
+    click_hint: "<gray>点击填入 <yellow><command>"
+    page: "<gray>第 <page>/<pages> 页 · <yellow>点击翻页 <dark_gray>(<command>)"
+    invalid_number: "<red>这里需要一个数字: <white><input>"
+    failed: "<red>命令执行出错，详情请查看服务端日志。"
   # 主命令帮助
   help_header: "<green>===== Metro 管理员命令帮助 ====="
   help_line: "<green>命令: <gold>/m line <white>- 管理地铁线路 (使用/m line 查看子命令)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>未找到停靠区: <stop_id>"
   stoppoint_not_set: "<red>停靠区 <stop_name> 未设置停靠点。"
   tp_success: "<green>已传送到 <stop_name>。"
+  tp_no_point: "<red>停靠区 <stop_name> 还没有设置停靠点，无法传送。"
   
   # 自定义Title相关
   title_type_invalid: "<red>无效的title类型: <title_type>"

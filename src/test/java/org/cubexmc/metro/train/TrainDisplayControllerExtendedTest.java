@@ -40,14 +40,10 @@ class TrainDisplayControllerExtendedTest {
     private StopManager stopManager;
     private LineManager lineManager;
 
-    private org.mockito.MockedStatic<org.cubexmc.metro.util.SchedulerUtil> scheduler;
-    @org.junit.jupiter.api.AfterEach
-    void closeScheduler() { scheduler.close(); }
-
     @BeforeEach
     void setUp() {
-        scheduler = mockStatic(org.cubexmc.metro.util.SchedulerUtil.class);
         plugin = mock(Metro.class);
+        when(plugin.getTaskScheduler$Metro()).thenReturn(mock(org.cubexmc.scheduler.CubexScheduler.class));
         configFacade = mock(ConfigFacade.class);
         stopManager = mock(StopManager.class);
         lineManager = mock(LineManager.class);

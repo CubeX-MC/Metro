@@ -35,22 +35,20 @@ class TrainSchedulerTest {
     }
 
     @Test
-    void repeatingTaskKeepsLegacySchedulingSemantics() {
+    void repeatingTaskUsesNativeEntityTimerAndCancelsItsHandle() {
         Metro plugin = mock(Metro.class);
+        CubexScheduler nativeScheduler = mock(CubexScheduler.class);
+        CubexTask handle = mock(CubexTask.class);
         Entity entity = mock(Entity.class);
         Runnable task = mock(Runnable.class);
-        Object handle = new Object();
+        when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
+        when(nativeScheduler.runAtEntityTimer(entity, task, 0L, 1L)).thenReturn(handle);
 
-        try (MockedStatic<SchedulerUtil> legacy = mockStatic(SchedulerUtil.class)) {
-            legacy.when(() -> SchedulerUtil.entityRun(plugin, entity, task, 0L, 1L)).thenReturn(handle);
+        TrainScheduler scheduler = new TrainScheduler(plugin);
+        assertSame(handle, scheduler.entityRun(entity, task, 0L, 1L));
+        scheduler.cancel(handle);
 
-            TrainScheduler scheduler = new TrainScheduler(plugin);
-            assertSame(handle, scheduler.entityRun(entity, task, 0L, 1L));
-            scheduler.cancel(handle);
-
-            legacy.verify(() -> SchedulerUtil.entityRun(plugin, entity, task, 0L, 1L));
-            legacy.verify(() -> SchedulerUtil.cancelTask(handle));
-            verifyNoInteractions(plugin);
-        }
+        verify(nativeScheduler).runAtEntityTimer(entity, task, 0L, 1L);
+        verify(handle).cancel();
     }
 }

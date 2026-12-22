@@ -1,6 +1,7 @@
 package org.cubexmc.metro.command.newcmd
 
 import org.bukkit.Bukkit
+import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.cubexmc.metro.Metro
 import org.cubexmc.metro.manager.LanguageManager
@@ -21,7 +22,7 @@ internal class CommandGuard(
     private val stopManager: StopManager,
 ) {
 
-    fun requireLine(player: Player, lineId: String): Line? {
+    fun requireLine(player: CommandSender, lineId: String): Line? {
         val line = lineManager.getLine(lineId)
         if (line == null) {
             player.sendMessage(
@@ -47,7 +48,7 @@ internal class CommandGuard(
         return line
     }
 
-    fun requireStop(player: Player, stopId: String): Stop? {
+    fun requireStop(player: CommandSender, stopId: String): Stop? {
         val stop = stopManager.getStop(stopId)
         if (stop == null) {
             player.sendMessage(
@@ -105,7 +106,7 @@ internal class CommandGuard(
         return stop
     }
 
-    fun requirePortal(player: Player, portalId: String): Portal? {
+    fun requirePortal(player: CommandSender, portalId: String): Portal? {
         val portal = plugin.portalManager?.getPortal(portalId)
         if (portal == null) {
             player.sendMessage(

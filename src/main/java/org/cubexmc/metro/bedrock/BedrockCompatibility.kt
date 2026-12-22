@@ -5,7 +5,7 @@ import java.util.function.BooleanSupplier
 import org.bukkit.Location
 import org.bukkit.entity.Minecart
 import org.bukkit.entity.Player
-import org.bukkit.plugin.Plugin
+import org.cubexmc.metro.Metro
 
 /**
  * Single entry point for Bedrock-aware behavior.
@@ -15,7 +15,7 @@ import org.bukkit.plugin.Plugin
  * Bedrock players get conservative timings and any future targeted fixes.
  */
 class BedrockCompatibility @JvmOverloads constructor(
-    private val plugin: Plugin,
+    private val plugin: Metro,
     /**
      * Reads `settings.bedrock.arrival_sync` at call time so `/metro reload`
      * takes effect. Defaults to enabled when no supplier is given.

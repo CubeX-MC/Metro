@@ -54,30 +54,10 @@ class CommandDisplayServiceTest {
     }
 
     @Test
-    void shouldBuildLocalizedHelpPageFromKeys() {
-        List<String> keys = List.of("one", "two", "three", "four", "five", "six", "seven", "eight", "nine");
-
-        CommandDisplayService.HelpPage page = service.helpPage(key -> "msg:" + key, "header", keys, 2);
-
-        assertEquals("msg:header §e(2/2)", page.header());
-        assertEquals(2, page.page());
-        assertEquals(2, page.totalPages());
-        assertEquals(List.of("msg:nine"), page.lines());
-    }
-
-    @Test
     void shouldAppendPageInfoToArbitraryHeaders() {
         CommandDisplayService.Page<String> page = service.paginate(List.of("a", "b", "c"), 2, 2);
 
         assertEquals("Header §e(2/2)", service.pageHeader("Header", page));
     }
 
-    @Test
-    void shouldBuildNonPagedHelpSectionFromKeys() {
-        CommandDisplayService.HelpSection section = service.helpSection(key -> "msg:" + key,
-                "header", List.of("one", "two"));
-
-        assertEquals("msg:header", section.header());
-        assertEquals(List.of("msg:one", "msg:two"), section.lines());
-    }
 }

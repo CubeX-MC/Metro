@@ -24,24 +24,25 @@ class StopCommand(
 
     private val guard = CommandGuard(plugin, lineManager, stopManager)
     private val stopService = StopCommandService(stopManager)
+    private val help = MetroCommandHelp(plugin)
     private val view = StopCommandView(plugin, stopManager, lineManager, guard, CommandDisplayService())
 
     @Command("m|metro stop|s")
     @CommandDescription("Show Stop Help Menu")
     fun help(sender: CommandSender) {
-        view.showHelp(sender, 1)
+        help.sendHelp(sender, listOf("stop"))
     }
 
-    @Command("m|metro stop|s help [page]")
+    @Command("m|metro stop|s help [topic]")
     @CommandDescription("Show Stop Help Menu Page")
-    fun helpPage(sender: CommandSender, @Argument(value = "page", suggestions = "pageNumbers") page: Int?) {
-        view.showHelp(sender, page)
+    fun helpPage(sender: CommandSender, @Greedy @Argument(value = "topic", suggestions = "stopTopics") topic: String?) {
+        help.sendHelp(sender, listOf("stop") + topic.orEmpty().split(' ').filter(String::isNotEmpty))
     }
 
     @Command("m|metro stop|s list [page]")
     @CommandDescription("List all metro stops")
-    fun list(player: Player, @Argument(value = "page", suggestions = "pageNumbers") page: Int?) {
-        view.listStops(player, stopService.listStops(), page)
+    fun list(sender: CommandSender, @Argument(value = "page", suggestions = "pageNumbers") page: Int?) {
+        view.listStops(sender, stopService.listStops(), page)
     }
 
     @Command("m|metro stop|s create <stopId> [name]")
@@ -86,7 +87,7 @@ class StopCommand(
             StopCommandService.WriteStatus.EXISTS ->
                 player.sendMessage(
                     plugin.languageManager.getMessage(
-                        "stop.stop_exists",
+                        "stop.create_exists",
                         LanguageManager.put(LanguageManager.args(), "stop_id", id),
                     ),
                 )
@@ -106,7 +107,7 @@ class StopCommand(
     fun delete(
         player: Player,
         @Argument(value = "stopId", suggestions = "stopIds") id: String,
-        @Argument("confirm") confirm: String?,
+        @Argument(value = "confirm", suggestions = "confirm") confirm: String?,
     ) {
         guard.requireManageableStop(player, id) ?: return
         if (!guard.requireConfirmation(player, confirm, "/m stop delete $id confirm")) {
@@ -121,7 +122,12 @@ class StopCommand(
                 ),
             )
         } else {
-            player.sendMessage(plugin.languageManager.getMessage("stop.delete_fail"))
+            player.sendMessage(
+                plugin.languageManager.getMessage(
+                    "stop.delete_not_found",
+                    LanguageManager.put(LanguageManager.args(), "stop_id", id),
+                ),
+            )
         }
     }
 
@@ -134,7 +140,12 @@ class StopCommand(
         val stop = guard.requireStop(player, id) ?: return
         val location = stop.stopPointLocation
         if (location == null) {
-            player.sendMessage(plugin.languageManager.getMessage("stop.tp_no_point"))
+            player.sendMessage(
+                plugin.languageManager.getMessage(
+                    "stop.tp_no_point",
+                    LanguageManager.put(LanguageManager.args(), "stop_name", stop.name),
+                ),
+            )
             return
         }
 
@@ -257,9 +268,9 @@ class StopCommand(
 
     @Command("m|metro stop|s listtransfers <stopId>")
     @CommandDescription("List transferable lines for stop")
-    fun listTransfers(player: Player, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
-        val stop = guard.requireStop(player, id) ?: return
-        view.listTransfers(player, stop)
+    fun listTransfers(sender: CommandSender, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
+        val stop = guard.requireStop(sender, id) ?: return
+        view.listTransfers(sender, stop)
     }
 
     @Command("m|metro stop|s settitle <stopId> <titleType> <titleKey> <titleValue>")
@@ -340,9 +351,9 @@ class StopCommand(
 
     @Command("m|metro stop|s listtitles <stopId>")
     @CommandDescription("List custom title config")
-    fun listTitles(player: Player, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
-        val stop = guard.requireStop(player, id) ?: return
-        view.listTitles(player, stop)
+    fun listTitles(sender: CommandSender, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
+        val stop = guard.requireStop(sender, id) ?: return
+        view.listTitles(sender, stop)
     }
 
     @Command("m|metro stop|s rename <stopId> <name>")
@@ -366,9 +377,9 @@ class StopCommand(
 
     @Command("m|metro stop|s info <stopId>")
     @CommandDescription("Show stop details")
-    fun info(player: Player, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
-        val stop = guard.requireStop(player, id) ?: return
-        view.sendInfo(player, stop)
+    fun info(sender: CommandSender, @Argument(value = "stopId", suggestions = "stopIds") id: String) {
+        val stop = guard.requireStop(sender, id) ?: return
+        view.sendInfo(sender, stop)
     }
 
     @Command("m|metro stop|s trust <stopId> <playerName>")

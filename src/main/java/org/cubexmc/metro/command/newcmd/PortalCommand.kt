@@ -11,11 +11,11 @@ import org.cubexmc.metro.service.CommandDisplayService
 import org.cubexmc.metro.service.PortalCommandService
 import org.cubexmc.metro.update.DataFileUpdater
 import org.cubexmc.metro.util.OwnershipUtil
+import org.incendo.cloud.annotation.specifier.Greedy
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
-import java.util.function.Function
 
 /**
  * 矿车传送门管理命令。
@@ -24,32 +24,22 @@ class PortalCommand(private val plugin: Metro) {
 
     private val displayService = CommandDisplayService()
     private val portalService = PortalCommandService(plugin.portalManager)
+    private val help = MetroCommandHelp(plugin)
     private val guard = CommandGuard(plugin, plugin.lineManager, plugin.stopManager)
 
     @Command("m|metro portal")
     @CommandDescription("显示传送门管理帮助")
     fun help(sender: CommandSender) {
-        showHelp(sender)
+        help.sendHelp(sender, listOf("portal"))
     }
 
-    @Command("m|metro portal help")
+    @Command("m|metro portal help [topic]")
     @CommandDescription("显示传送门管理帮助")
-    fun helpPage(sender: CommandSender) {
-        showHelp(sender)
-    }
-
-    private fun showHelp(sender: CommandSender) {
-        val lang = plugin.languageManager
-        val help =
-            displayService.helpSection(
-                Function { key -> lang.getMessage(key) },
-                "portal.help_header",
-                HELP_KEYS,
-            )
-        sender.sendMessage(help.header())
-        for (helpLine in help.lines()) {
-            sender.sendMessage(helpLine)
-        }
+    fun helpPage(
+        sender: CommandSender,
+        @Greedy @Argument(value = "topic", suggestions = "portalTopics") topic: String?,
+    ) {
+        help.sendHelp(sender, listOf("portal") + topic.orEmpty().split(' ').filter(String::isNotEmpty))
     }
 
     @Command("m|metro portal create <portalId>")
@@ -155,7 +145,7 @@ class PortalCommand(private val plugin: Metro) {
     fun deletePortal(
         sender: Player,
         @Argument(value = "portalId", suggestions = "portalIds") id: String,
-        @Argument("confirm") confirm: String?,
+        @Argument(value = "confirm", suggestions = "confirm") confirm: String?,
     ) {
         guard.requireManageablePortal(sender, id) ?: return
         if (!guard.requireConfirmation(sender, confirm, "/m portal delete $id confirm")) {
@@ -341,17 +331,5 @@ class PortalCommand(private val plugin: Metro) {
 
     private companion object {
         const val TARGET_BLOCK_RANGE = 5
-
-        val HELP_KEYS =
-            listOf(
-                "portal.help_create",
-                "portal.help_setdest",
-                "portal.help_delete",
-                "portal.help_list",
-                "portal.help_trust",
-                "portal.help_untrust",
-                "portal.help_owner",
-                "portal.help_reload",
-            )
     }
 }

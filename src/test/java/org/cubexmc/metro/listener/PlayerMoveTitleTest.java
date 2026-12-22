@@ -11,12 +11,14 @@ import org.cubexmc.metro.config.ConfigFacade;
 import org.cubexmc.metro.manager.*;
 import org.cubexmc.metro.model.*;
 import org.cubexmc.metro.service.LineSelectionService;
-import org.cubexmc.metro.util.SchedulerUtil;
+import org.cubexmc.scheduler.CubexScheduler;
+import org.cubexmc.scheduler.CubexTask;
 import org.junit.jupiter.api.*;
-import org.mockito.MockedStatic;
 
 class PlayerMoveTitleTest {
     Metro plugin=mock(Metro.class);
+    CubexScheduler nativeScheduler=mock(CubexScheduler.class);
+    CubexTask scheduledTask=mock(CubexTask.class);
     ConfigFacade config=mock(ConfigFacade.class);
     StopManager stops=mock(StopManager.class);
     LineSelectionService selection=mock(LineSelectionService.class);
@@ -26,12 +28,9 @@ class PlayerMoveTitleTest {
     Player player=mock(Player.class);
     Stop a=new Stop("a","Alpha"),b=new Stop("b","Beta");
     Line line=new Line("red","Red");
-    MockedStatic<SchedulerUtil> scheduler;
     PlayerMoveListener listener;
     @BeforeEach void setup() {
-        scheduler=mockStatic(SchedulerUtil.class);
-        scheduler.when(() -> SchedulerUtil.entityRun(eq(plugin),eq(player),any(Runnable.class),anyLong(),anyLong()))
-                .thenReturn(new Object());
+        when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
         when(plugin.getConfigFacade()).thenReturn(config);when(plugin.getStopManager()).thenReturn(stops);
         when(plugin.getLineManager()).thenReturn(lines);when(plugin.getLineSelectionService()).thenReturn(selection);
         when(plugin.getLanguageManager()).thenReturn(language);
@@ -51,23 +50,30 @@ class PlayerMoveTitleTest {
         });
         listener=new PlayerMoveListener(plugin);
     }
-    @AfterEach void cleanup() {listener.shutdown();scheduler.close();}
+    @AfterEach void cleanup() {listener.shutdown();}
     void move(double from,double to) {
         Location target=new Location(world,to,64,0);when(player.getLocation()).thenReturn(target);
         listener.onPlayerMove(new PlayerMoveEvent(player,new Location(world,from,64,0),target));
     }
+    void stubTimer() {
+        when(nativeScheduler.runAtEntityTimer(eq(player),any(Runnable.class),anyLong(),anyLong()))
+                .thenReturn(scheduledTask);
+    }
     @Test void oncePerEntryDisplaysAgainWhenReturningDirectlyFromAnotherStop() {
+        stubTimer();
         a.setCustomTitle("stop_continuous",new HashMap<>(Map.of("title","<red><stop_name>")));
         move(-1,0);move(0,10);move(10,0);
         verify(player,times(2)).sendTitle("§cAlpha","",0,40,0);
         verify(player).sendTitle("Beta","",0,40,0);
     }
     @Test void sameCoordinatesInAnotherWorldStillCountAsAnEntry() {
+        stubTimer();
         Location target=new Location(world,0,64,0);when(player.getLocation()).thenReturn(target);
         listener.onPlayerTeleport(new PlayerTeleportEvent(player,new Location(mock(World.class),0,64,0),target));
         verify(player).sendTitle("Alpha","",0,40,0);
     }
     @Test void multiLineStopUsesGlobalTitleAndCustomTemplates() {
+        stubTimer();
         when(selection.getBoardableLines(a)).thenReturn(List.of(line,new Line("blue","Blue")));
         when(config.getStopContinuousTitle(false,false)).thenReturn("<gold>Metro <stop_name>");
         a.setCustomTitle("stop_continuous",new HashMap<>(Map.of("subtitle","<green><count> routes")));
@@ -78,11 +84,12 @@ class PlayerMoveTitleTest {
         when(config.isStopContinuousTitleEnabled()).thenReturn(false);
         move(-1,0);
         verify(player,never()).sendTitle(anyString(),anyString(),anyInt(),anyInt(),anyInt());
-        scheduler.verifyNoInteractions();
+        verify(nativeScheduler,never()).runAtEntityTimer(any(Player.class),any(Runnable.class),anyLong(),anyLong());
     }
     @Test void quittingCancelsScheduledDisplay() {
+        stubTimer();
         move(-1,0);
         listener.onPlayerQuit(new PlayerQuitEvent(player,""));
-        scheduler.verify(() -> SchedulerUtil.cancelTask(any()));
+        verify(scheduledTask).cancel();
     }
 }

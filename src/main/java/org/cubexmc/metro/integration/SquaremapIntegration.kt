@@ -192,7 +192,7 @@ class SquaremapIntegration(private val plugin: Metro) : MapIntegration {
                     .hoverTooltip(line.name + " (" + line.id + ")")
                     .build(),
             )
-            provider.addMarker(Key.of(("route_" + line.id).lowercase(Locale.getDefault())), polyline)
+            provider.addMarker(Key.of(("route_" + line.id).lowercase(Locale.ROOT)), polyline)
         }
     }
 
@@ -214,7 +214,7 @@ class SquaremapIntegration(private val plugin: Metro) : MapIntegration {
         stop: Stop,
         bounds: MapGeometry.StopBounds,
     ): Boolean {
-        val stopId = ("stop_area_" + stop.id).lowercase(Locale.getDefault())
+        val stopId = ("stop_area_" + stop.id).lowercase(Locale.ROOT)
         val area =
             Marker.rectangle(
                 Point.of(bounds.minX(), bounds.minZ()),
@@ -240,7 +240,7 @@ class SquaremapIntegration(private val plugin: Metro) : MapIntegration {
     private fun renderStopMarker(provider: SimpleLayerProvider, stop: Stop) {
         val loc = stop.stopPointLocation ?: return
         if (loc.world == null) return
-        val poiId = ("stop_" + stop.id).lowercase(Locale.getDefault())
+        val poiId = ("stop_" + stop.id).lowercase(Locale.ROOT)
 
         val poi = Marker.circle(Point.of(loc.x, loc.z), STOP_MARKER_RADIUS)
         poi.markerOptions(

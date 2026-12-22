@@ -47,6 +47,8 @@ import org.cubexmc.metro.manager.LanguageManager;
 import org.cubexmc.metro.model.Portal;
 import org.cubexmc.metro.persistence.SaveCoordinator;
 import org.cubexmc.metro.util.SchedulerUtil;
+import org.cubexmc.scheduler.CubexScheduler;
+import org.cubexmc.scheduler.CubexTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
@@ -55,6 +57,8 @@ class PortalManagerTest {
 
     @TempDir
     Path tempDir;
+
+    private CubexScheduler nativeScheduler;
 
     @Test
     void shouldCreatePersistReloadAndFindPortalByLocation() throws IOException {
@@ -222,7 +226,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
             scheduler.when(() -> SchedulerUtil.teleportEntity(eq(passenger), any(Location.class)))
                     .thenReturn(CompletableFuture.completedFuture(true));
 
@@ -254,7 +258,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
             scheduler.when(() -> SchedulerUtil.teleportEntity(eq(passenger), any(Location.class)))
                     .thenReturn(CompletableFuture.completedFuture(false));
 
@@ -284,7 +288,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
 
             manager.teleportMinecart(sourceCart, manager.getPortal("p1"));
 
@@ -309,7 +313,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
 
             manager.teleportMinecart(sourceCart, manager.getPortal("p1"));
         }
@@ -335,7 +339,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
             scheduler.when(() -> SchedulerUtil.teleportEntity(eq(passenger), any(Location.class)))
                     .thenReturn(CompletableFuture.completedFuture(true));
 
@@ -362,7 +366,7 @@ class PortalManagerTest {
         try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class);
              MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("dest")).thenReturn(destWorld);
-            executeScheduledWork(scheduler);
+            executeScheduledWork();
 
             manager.teleportMinecart(sourceCart, manager.getPortal("p1"));
         }
@@ -376,6 +380,8 @@ class PortalManagerTest {
 
     private Metro createPluginMock(Path dataDir, SaveCoordinator saveCoordinator) {
         Metro plugin = mock(Metro.class);
+        nativeScheduler = mock(CubexScheduler.class);
+        when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
         Logger logger = createQuietLogger();
         when(plugin.getDataFolder()).thenReturn(dataDir.toFile());
         when(plugin.getLogger()).thenReturn(logger);
@@ -444,16 +450,26 @@ class PortalManagerTest {
         return minecart;
     }
 
-    private void executeScheduledWork(MockedStatic<SchedulerUtil> scheduler) {
-        scheduler.when(() -> SchedulerUtil.entityRun(any(), any(Entity.class), any(Runnable.class), anyLong(), anyLong()))
+    private void executeScheduledWork() {
+        when(nativeScheduler.runAtEntityLater(any(Entity.class), any(Runnable.class), anyLong()))
                 .thenAnswer(invocation -> {
-                    invocation.<Runnable>getArgument(2).run();
-                    return new Object();
+                    invocation.<Runnable>getArgument(1).run();
+                    return mock(CubexTask.class);
                 });
-        scheduler.when(() -> SchedulerUtil.regionRun(any(), any(Location.class), any(Runnable.class), anyLong(), anyLong()))
+        when(nativeScheduler.runAtLocationLater(any(Location.class), any(Runnable.class), anyLong()))
                 .thenAnswer(invocation -> {
-                    invocation.<Runnable>getArgument(2).run();
-                    return new Object();
+                    invocation.<Runnable>getArgument(1).run();
+                    return mock(CubexTask.class);
+                });
+        when(nativeScheduler.runAtEntity(any(Entity.class), any(Runnable.class)))
+                .thenAnswer(invocation -> {
+                    invocation.<Runnable>getArgument(1).run();
+                    return mock(CubexTask.class);
+                });
+        when(nativeScheduler.runAtLocation(any(Location.class), any(Runnable.class)))
+                .thenAnswer(invocation -> {
+                    invocation.<Runnable>getArgument(1).run();
+                    return mock(CubexTask.class);
                 });
     }
 }

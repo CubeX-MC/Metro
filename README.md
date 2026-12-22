@@ -74,7 +74,7 @@ Title 配置支持站台常驻、到站、终点、发车和等待场景，以�
 
 | 项 | 要求 |
 |---|---|
-| 服务端 | Paper 1.18+ |
+| 服务端 | Paper 1.18+，已在 26.4.1（ALPHA 构建）上检查启动、部分控制台指令与重载 |
 | Java | 17 |
 | 必需依赖 | 无 |
 | 可选依赖 | Vault（经济）、BlueMap / Dynmap / Squaremap（网页地图）、PlaceholderAPI |

@@ -40,6 +40,19 @@ class VaultIntegration(private val plugin: Metro) : Listener {
     }
 
     /**
+     * Listens for economy providers that register later. Bukkit introspects the handler class,
+     * and that fails when Vault's API is absent, so nothing is registered without Vault.
+     */
+    fun registerEventsIfAvailable(): Boolean {
+        if (!isVaultRunning()) return false
+        plugin.server.pluginManager.registerEvents(this, plugin)
+        return true
+    }
+
+    /** Vault is optional: its classes may only be touched while it is actually enabled. */
+    private fun isVaultRunning(): Boolean = plugin.server.pluginManager.isPluginEnabled("Vault")
+
+    /**
      * Re-resolves the currently registered Vault economy provider.
      *
      * Economy bridges may register or replace their provider after Metro has
@@ -48,7 +61,11 @@ class VaultIntegration(private val plugin: Metro) : Listener {
     */
     @Synchronized
     fun refresh(): Boolean {
-        val provider = plugin.server.servicesManager.getRegistration(Economy::class.java)?.provider
+        val provider = if (isVaultRunning()) {
+            plugin.server.servicesManager.getRegistration(Economy::class.java)?.provider
+        } else {
+            null
+        }
         economy = provider
         routed = provider?.let { VaultEconomy(it, plugin.log()).apply { useAccount(account) } }
         return isEnabled

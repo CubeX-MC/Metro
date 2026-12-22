@@ -9,6 +9,8 @@ import org.cubexmc.metro.manager.StopManager
 import org.cubexmc.metro.update.DataFileUpdater
 import org.cubexmc.metro.update.MetroMigrations
 import org.cubexmc.metro.util.OwnershipUtil
+import org.incendo.cloud.annotation.specifier.Greedy
+import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
@@ -19,6 +21,7 @@ class MetroMainCommand(
     stopManager: StopManager?,
 ) {
 
+    private val help = MetroCommandHelp(plugin)
     private val lineManagerRef: LineManager? = lineManager
     private val stopManagerRef: StopManager? = stopManager
 
@@ -45,13 +48,13 @@ class MetroMainCommand(
     @Command("m|metro help")
     @CommandDescription("Show Metro Help Menu")
     fun help(sender: CommandSender) {
-        val lang = plugin.languageManager
-        sender.sendMessage(lang.getMessage("command.help_header"))
-        sender.sendMessage(lang.getMessage("command.help_gui"))
-        sender.sendMessage(lang.getMessage("command.help_reload"))
-        sender.sendMessage(lang.getMessage("command.help_line"))
-        sender.sendMessage(lang.getMessage("command.help_stop"))
-        sender.sendMessage(lang.getMessage("command.help_portal"))
+        help.sendHelp(sender, emptyList())
+    }
+
+    @Command("m|metro help <topic>")
+    @CommandDescription("Show Help For One Command")
+    fun helpTopic(sender: CommandSender, @Greedy @Argument(value = "topic", suggestions = "helpTopics") topic: String) {
+        help.sendHelp(sender, topic.split(' ').filter(String::isNotEmpty))
     }
 
     @Command("m|metro gui")
@@ -78,7 +81,7 @@ class MetroMainCommand(
             MetroMigrations.migrateBundledLanguages(plugin)
         } catch (ex: MigrationException) {
             plugin.logger.warning("Failed to migrate Metro configuration during reload: " + ex.message)
-            sender.sendMessage("§cMetro reload aborted: configuration migration failed.")
+            sender.sendMessage(plugin.languageManager.getMessage("plugin.reload_failed"))
             return
         }
         plugin.reloadConfig()

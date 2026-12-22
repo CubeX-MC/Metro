@@ -4,7 +4,7 @@ import java.util.concurrent.CompletableFuture
 import org.bukkit.Location
 import org.bukkit.entity.Minecart
 import org.bukkit.entity.Player
-import org.bukkit.plugin.Plugin
+import org.cubexmc.metro.Metro
 import org.cubexmc.metro.util.SchedulerUtil
 
 /**
@@ -12,7 +12,7 @@ import org.cubexmc.metro.util.SchedulerUtil
  * passengers to work around Geyser mount synchronization timing.
  */
 object BedrockMountSync {
-    fun teleportPlayer(plugin: Plugin?, player: Player?, destination: Location?): CompletableFuture<Boolean> {
+    fun teleportPlayer(plugin: Metro?, player: Player?, destination: Location?): CompletableFuture<Boolean> {
         if (plugin == null || player == null || destination == null || !player.isOnline) {
             return CompletableFuture.completedFuture(false)
         }
@@ -24,18 +24,16 @@ object BedrockMountSync {
 
         vehicle.removePassenger(player)
         val result = CompletableFuture<Boolean>()
-        SchedulerUtil.entityRun(
-            plugin,
+        plugin.taskScheduler.runAtEntityLater(
             player,
             Runnable { SchedulerUtil.teleportEntity(player, destination).thenAccept { success -> result.complete(success) } },
             mountedTeleportDelay(player),
-            -1L,
         )
         return result
     }
 
     fun teleportAndMountPassenger(
-        plugin: Plugin?,
+        plugin: Metro?,
         passenger: Player?,
         destination: Location?,
         targetCart: Minecart?,
@@ -50,8 +48,7 @@ object BedrockMountSync {
         }
 
         val result = CompletableFuture<Boolean>()
-        SchedulerUtil.entityRun(
-            plugin,
+        plugin.taskScheduler.runAtEntityLater(
             passenger,
             Runnable {
                 if (!passenger.isOnline) {
@@ -65,8 +62,7 @@ object BedrockMountSync {
                         return@thenAccept
                     }
 
-                    SchedulerUtil.regionRun(
-                        plugin,
+                    plugin.taskScheduler.runAtLocationLater(
                         destination,
                         Runnable {
                             if (!passenger.isOnline || !targetCart.isValid) {
@@ -76,12 +72,10 @@ object BedrockMountSync {
                             result.complete(targetCart.addPassenger(passenger))
                         },
                         remountDelay(passenger),
-                        -1L,
                     )
                 }
             },
             mountedTeleportDelay(passenger),
-            -1L,
         )
         return result
     }

@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Archivo de idioma español del plugin Metro
 
 # Información básica
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>¡Plugin Metro activado!"
   disabled: "<red>¡Plugin Metro desactivado!"
   reload: "<green>Recarga de configuración completada."
+  reload_failed: "<red>Recarga cancelada: no se pudo actualizar la configuración. Consulta el registro del servidor."
   no_permission: "<red>No tienes permiso para usar este comando."
   players_only: "<red>Este comando solo puede ser usado por jugadores."
 
 # Mensajes relacionados con comandos
 command:
+  guide:
+    unknown: "<red>Subcomando desconocido: <white><input>"
+    did_you_mean: "<gray>¿Querías decir: <yellow><command><gray>? <dark_gray>(clic para escribirlo)"
+    usage: "<red>Faltan argumentos o no son válidos. Uso:"
+    click_hint: "<gray>Clic para escribir <yellow><command>"
+    page: "<gray>Página <page>/<pages> · <yellow>Clic para ver más <dark_gray>(<command>)"
+    invalid_number: "<red>Aquí hace falta un número: <white><input>"
+    failed: "<red>El comando ha fallado. Consulta el registro del servidor."
   # Ayuda del comando principal
   help_header: "<green>===== Ayuda de Comandos de Administrador Metro ====="
   help_line: "<green>Comando: <gold>/m line <white>- Gestionar líneas de metro (usa /m line para subcomandos)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>Área de parada no encontrada: <stop_id>"
   stoppoint_not_set: "<red>Área de parada <stop_name> no tiene punto de parada establecido."
   tp_success: "<green>Teletransportación a <stop_name> completada."
+  tp_no_point: "<red>La parada <stop_name> aún no tiene punto de parada, no es posible teletransportarse."
   
   # Relacionado con títulos personalizados
   title_type_invalid: "<red>Tipo de título inválido: <title_type>"

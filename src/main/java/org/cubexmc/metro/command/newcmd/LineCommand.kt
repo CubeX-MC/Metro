@@ -25,18 +25,19 @@ class LineCommand(
 
     private val guard = CommandGuard(plugin, lineManager, stopManager)
     private val lineService = LineCommandService(lineManager)
+    private val help = MetroCommandHelp(plugin)
     private val view = LineCommandView(plugin, stopManager, guard, CommandDisplayService())
 
     @Command("m|metro line|l")
     @CommandDescription("Show Line Help Menu")
     fun help(sender: CommandSender) {
-        view.showHelp(sender, 1)
+        help.sendHelp(sender, listOf("line"))
     }
 
-    @Command("m|metro line|l help [page]")
+    @Command("m|metro line|l help [topic]")
     @CommandDescription("Show Line Help Menu Page")
-    fun helpPage(sender: CommandSender, @Argument(value = "page", suggestions = "pageNumbers") page: Int?) {
-        view.showHelp(sender, page)
+    fun helpPage(sender: CommandSender, @Greedy @Argument(value = "topic", suggestions = "lineTopics") topic: String?) {
+        help.sendHelp(sender, listOf("line") + topic.orEmpty().split(' ').filter(String::isNotEmpty))
     }
 
     @Command("m|metro line|l list [page]")
@@ -73,7 +74,7 @@ class LineCommand(
     fun delete(
         player: Player,
         @Argument(value = "lineId", suggestions = "lineIds") id: String,
-        @Argument("confirm") confirm: String?,
+        @Argument(value = "confirm", suggestions = "confirm") confirm: String?,
     ) {
         guard.requireManageableLine(player, id) ?: return
         if (!guard.requireConfirmation(player, confirm, "/m line delete $id confirm")) {
@@ -288,30 +289,30 @@ class LineCommand(
     @Command("m|metro line|l portals <lineId> [page]")
     @CommandDescription("List portals enabled for a line")
     fun portals(
-        player: Player,
+        sender: CommandSender,
         @Argument(value = "lineId", suggestions = "lineIds") id: String,
         @Argument(value = "page", suggestions = "pageNumbers") page: Int?,
     ) {
-        val line = guard.requireLine(player, id) ?: return
-        view.sendPortals(player, line, page)
+        val line = guard.requireLine(sender, id) ?: return
+        view.sendPortals(sender, line, page)
     }
 
     @Command("m|metro line|l stops <lineId> [page]")
     @CommandDescription("List all stops in line")
     fun stops(
-        player: Player,
+        sender: CommandSender,
         @Argument(value = "lineId", suggestions = "lineIds") id: String,
         @Argument(value = "page", suggestions = "pageNumbers") page: Int?,
     ) {
-        val line = guard.requireLine(player, id) ?: return
-        view.sendStops(player, line, page)
+        val line = guard.requireLine(sender, id) ?: return
+        view.sendStops(sender, line, page)
     }
 
     @Command("m|metro line|l info <lineId>")
     @CommandDescription("Show line details")
-    fun info(player: Player, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
-        val line = guard.requireLine(player, id) ?: return
-        view.sendInfo(player, line)
+    fun info(sender: CommandSender, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
+        val line = guard.requireLine(sender, id) ?: return
+        view.sendInfo(sender, line)
     }
 
     @Command("m|metro line|l protect <lineId> <mode>")
@@ -385,7 +386,7 @@ class LineCommand(
     fun clearRoute(
         player: Player,
         @Argument(value = "lineId", suggestions = "lineIds") id: String,
-        @Argument("confirm") confirm: String?,
+        @Argument(value = "confirm", suggestions = "confirm") confirm: String?,
     ) {
         val line = guard.requireManageableLine(player, id) ?: return
         if (!guard.requireConfirmation(player, confirm, "/m line clearroute $id confirm")) {
@@ -405,9 +406,9 @@ class LineCommand(
 
     @Command("m|metro line|l routeinfo <lineId>")
     @CommandDescription("Show recorded route point status for a line")
-    fun routeInfo(player: Player, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
-        val line = guard.requireLine(player, id) ?: return
-        view.sendRouteInfo(player, line)
+    fun routeInfo(sender: CommandSender, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
+        val line = guard.requireLine(sender, id) ?: return
+        view.sendRouteInfo(sender, line)
     }
 
     private fun parseToggle(mode: String): Boolean? =
@@ -663,9 +664,9 @@ class LineCommand(
 
     @Command("m|metro line|l priceinfo <lineId>")
     @CommandDescription("View pricing details and active discounts for a line")
-    fun priceInfo(player: Player, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
-        val line = guard.requireLine(player, id) ?: return
-        view.sendPriceInfo(player, line)
+    fun priceInfo(sender: CommandSender, @Argument(value = "lineId", suggestions = "lineIds") id: String) {
+        val line = guard.requireLine(sender, id) ?: return
+        view.sendPriceInfo(sender, line)
     }
 
     @Command("m|metro line|l setstatus <lineId> <status>")

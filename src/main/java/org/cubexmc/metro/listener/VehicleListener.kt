@@ -114,16 +114,14 @@ class VehicleListener(private val plugin: Metro) : Listener {
                 1L
             }
 
-        SchedulerUtil.regionRun(
-            plugin,
+        plugin.taskScheduler.runAtLocationLater(
             location,
-            {
+            Runnable {
                 if (!minecart.isDead) {
                     minecart.remove()
                 }
             },
             despawnDelay,
-            -1L,
         )
     }
 

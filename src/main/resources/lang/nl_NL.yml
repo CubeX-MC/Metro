@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Metro Plugin Nederlandse Taalbestand
 
 # Basisinformatie
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>Metro plugin ingeschakeld!"
   disabled: "<red>Metro plugin uitgeschakeld!"
   reload: "<green>Configuratie herladen voltooid."
+  reload_failed: "<red>Herladen afgebroken: de configuratie kon niet worden bijgewerkt. Zie het serverlogboek."
   no_permission: "<red>Je hebt geen toestemming om dit commando te gebruiken."
   players_only: "<red>Dit commando kan alleen door spelers worden gebruikt."
 
 # Commando gerelateerde berichten
 command:
+  guide:
+    unknown: "<red>Onbekend subcommando: <white><input>"
+    did_you_mean: "<gray>Bedoelde je: <yellow><command> <dark_gray>(klik om in te vullen)"
+    usage: "<red>Argumenten ontbreken of zijn ongeldig. Gebruik:"
+    click_hint: "<gray>Klik om <yellow><command> <gray>in te vullen"
+    page: "<gray>Pagina <page>/<pages> · <yellow>Klik voor meer <dark_gray>(<command>)"
+    invalid_number: "<red>Hier is een getal nodig: <white><input>"
+    failed: "<red>Het commando is mislukt. Zie het serverlogboek."
   # Hoofdcommando hulp
   help_header: "<green>===== Metro Beheerder Commando Hulp ====="
   help_line: "<green>Commando: <gold>/m line <white>- Beheer metrolijnen (gebruik /m line voor subcommando's)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>Stopgebied niet gevonden: <stop_id>"
   stoppoint_not_set: "<red>Stopgebied <stop_name> heeft geen stoppunt ingesteld."
   tp_success: "<green>Teleportatie naar <stop_name> voltooid."
+  tp_no_point: "<red>Halte <stop_name> heeft nog geen stoppunt, teleporteren is niet mogelijk."
   
   # Aangepaste Title gerelateerd
   title_type_invalid: "<red>Ongeldige title type: <title_type>"

@@ -57,8 +57,7 @@ class VehicleListenerTest {
         when(event.getExited()).thenReturn(player);
         when(minecart.getLocation()).thenReturn(location);
 
-        try (MockedStatic<TrainMovementTask> taskRegistry = org.mockito.Mockito.mockStatic(TrainMovementTask.class);
-                MockedStatic<SchedulerUtil> scheduler = org.mockito.Mockito.mockStatic(SchedulerUtil.class)) {
+        try (MockedStatic<TrainMovementTask> taskRegistry = org.mockito.Mockito.mockStatic(TrainMovementTask.class)) {
             org.cubexmc.metro.train.TrainTaskRegistry.register(minecart, task);
             listener.onVehicleExit(event);
         }
@@ -423,6 +422,7 @@ class VehicleListenerTest {
         Metro plugin = mock(Metro.class);
         when(plugin.getName()).thenReturn("metro");
         when(plugin.isEnabled()).thenReturn(true);
+        when(plugin.getTaskScheduler$Metro()).thenReturn(mock(org.cubexmc.scheduler.CubexScheduler.class));
 
         ConfigFacade configFacade = mock(ConfigFacade.class);
         StopManager stopManager = mock(StopManager.class);

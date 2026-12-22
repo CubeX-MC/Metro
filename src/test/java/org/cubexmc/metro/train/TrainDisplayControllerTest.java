@@ -38,15 +38,13 @@ class TrainDisplayControllerTest {
     private ConfigFacade configFacade;
     private StopManager stopManager;
     private LineManager lineManager;
-
-    private org.mockito.MockedStatic<org.cubexmc.metro.util.SchedulerUtil> scheduler;
-    @org.junit.jupiter.api.AfterEach
-    void closeScheduler() { scheduler.close(); }
+    private org.cubexmc.scheduler.CubexScheduler nativeScheduler;
 
     @BeforeEach
     void setUp() {
-        scheduler = mockStatic(org.cubexmc.metro.util.SchedulerUtil.class);
         plugin = mock(Metro.class);
+        nativeScheduler = mock(org.cubexmc.scheduler.CubexScheduler.class);
+        when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
         configFacade = mock(ConfigFacade.class);
         stopManager = mock(StopManager.class);
         lineManager = mock(LineManager.class);
@@ -129,8 +127,8 @@ class TrainDisplayControllerTest {
         Minecart cart=mock(Minecart.class);when(cart.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
         Player passenger=createPlayerWithSpigot();when(passenger.getVehicle()).thenReturn(cart);
         java.util.List<Runnable> pending=new java.util.ArrayList<>();
-        scheduler.when(() -> org.cubexmc.metro.util.SchedulerUtil.entityRun(eq(plugin),eq(cart),any(Runnable.class),eq(20L),eq(-1L)))
-                .thenAnswer(c -> {pending.add(c.getArgument(2));return new Object();});
+        org.mockito.Mockito.when(nativeScheduler.runAtEntityLater(eq(cart),any(Runnable.class),eq(20L)))
+                .thenAnswer(c -> {pending.add(c.getArgument(1));return mock(org.cubexmc.scheduler.CubexTask.class);});
         new TrainDisplayController(plugin).onTrainArrival(new MetroTrainArrivalEvent(cart,passenger,line,stop,false,
                 MetroTrainArrivalEvent.ArrivalType.DOCKED));
         verify(passenger).sendTitle("§cLeaving in 3","§eAlpha",5,40,10);

@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Metro Plugin Türkçe Dil Dosyası AdnanPSD tarafından çevrilmiştir
 
 # Temel Bilgiler
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>Metro eklentisi etkinleştirildi!"
   disabled: "<red>Metro eklentisi devre dışı bırakıldı!"
   reload: "<green>Yapılandırma başarıyla yeniden yüklendi."
+  reload_failed: "<red>Yeniden yükleme durduruldu: yapılandırma yükseltilemedi. Sunucu günlüğüne bakın."
   no_permission: "<red>Bu komutu kullanmak için izniniz yok."
   players_only: "<red>Bu komut sadece oyuncular tarafından kullanılabilir."
 
 # Komut Mesajları
 command:
+  guide:
+    unknown: "<red>Bilinmeyen alt komut: <white><input>"
+    did_you_mean: "<gray>Bunu mu demek istediniz: <yellow><command> <dark_gray>(yazmak için tıklayın)"
+    usage: "<red>Eksik veya geçersiz argüman. Kullanım:"
+    click_hint: "<gray>Yazmak için tıklayın: <yellow><command>"
+    page: "<gray>Sayfa <page>/<pages> · <yellow>Devamı için tıklayın <dark_gray>(<command>)"
+    invalid_number: "<red>Burada bir sayı gerekli: <white><input>"
+    failed: "<red>Komut başarısız oldu. Ayrıntılar için sunucu günlüğüne bakın."
   # Ana komut yardımı
   help_header: "<green>===== Metro Admin Komut Yardımı ====="
   help_line: "<green>Komut: <gold>/m line <white>- Metro hatlarını yönetin (alt komutlar için /m line kullanın)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>Durak bulunamadı: <stop_id>"
   stoppoint_not_set: "<red><stop_name> durağı için durma noktası ayarlanmamış."
   tp_success: "<green><stop_name> durağına ışınlanıldı."
+  tp_no_point: "<red><stop_name> durağının henüz bir durma noktası yok, ışınlanılamaz."
 
   # Özel Başlık
   title_type_invalid: "<red>Geçersiz başlık türü: <title_type>"

@@ -31,6 +31,8 @@ import org.cubexmc.metro.model.Line;
 import org.cubexmc.metro.model.RoutePoint;
 import org.cubexmc.metro.util.SchedulerUtil;
 import org.cubexmc.metro.util.VersionUtil;
+import org.cubexmc.scheduler.CubexScheduler;
+import org.cubexmc.scheduler.CubexTask;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -61,15 +63,14 @@ class RailProtectionManagerTest {
 
         List<Runnable> regionTasks = new ArrayList<>();
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<VersionUtil> versionUtil = mockStatic(VersionUtil.class);
-             MockedStatic<SchedulerUtil> schedulerUtil = mockStatic(SchedulerUtil.class)) {
+             MockedStatic<VersionUtil> versionUtil = mockStatic(VersionUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
             versionUtil.when(VersionUtil::isFolia).thenReturn(true);
-            schedulerUtil.when(() -> SchedulerUtil.regionRun(
-                    eq(plugin), any(Location.class), any(Runnable.class), eq(0L), eq(-1L)
-            )).thenAnswer(invocation -> {
-                regionTasks.add(invocation.getArgument(2));
-                return null;
+            CubexScheduler nativeScheduler = mock(CubexScheduler.class);
+            when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
+            when(nativeScheduler.runAtLocation(any(Location.class), any(Runnable.class))).thenAnswer(invocation -> {
+                regionTasks.add(invocation.getArgument(1));
+                return mock(CubexTask.class);
             });
 
             RailProtectionManager manager = new RailProtectionManager(plugin);
@@ -113,15 +114,14 @@ class RailProtectionManagerTest {
 
         List<Runnable> regionTasks = new ArrayList<>();
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
-             MockedStatic<VersionUtil> versionUtil = mockStatic(VersionUtil.class);
-             MockedStatic<SchedulerUtil> schedulerUtil = mockStatic(SchedulerUtil.class)) {
+             MockedStatic<VersionUtil> versionUtil = mockStatic(VersionUtil.class)) {
             bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
             versionUtil.when(VersionUtil::isFolia).thenReturn(true);
-            schedulerUtil.when(() -> SchedulerUtil.regionRun(
-                    eq(plugin), any(Location.class), any(Runnable.class), eq(0L), eq(-1L)
-            )).thenAnswer(invocation -> {
-                regionTasks.add(invocation.getArgument(2));
-                return null;
+            CubexScheduler nativeScheduler = mock(CubexScheduler.class);
+            when(plugin.getTaskScheduler$Metro()).thenReturn(nativeScheduler);
+            when(nativeScheduler.runAtLocation(any(Location.class), any(Runnable.class))).thenAnswer(invocation -> {
+                regionTasks.add(invocation.getArgument(1));
+                return mock(CubexTask.class);
             });
 
             RailProtectionManager manager = new RailProtectionManager(plugin);

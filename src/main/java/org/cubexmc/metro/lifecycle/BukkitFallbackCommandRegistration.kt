@@ -5,15 +5,16 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandMap
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.cubexmc.core.CubexCommandSuggestions
 import org.cubexmc.metro.Metro
 import org.cubexmc.metro.command.newcmd.LineCommand
+import org.cubexmc.metro.command.newcmd.MetroCommandHelp
 import org.cubexmc.metro.command.newcmd.MetroMainCommand
 import org.cubexmc.metro.command.newcmd.PortalCommand
 import org.cubexmc.metro.command.newcmd.StopCommand
 import org.cubexmc.metro.manager.LineManager
 import org.cubexmc.metro.manager.PortalManager
 import org.cubexmc.metro.manager.StopManager
-import org.cubexmc.metro.service.StopCommandService
 import org.incendo.cloud.annotation.specifier.Greedy
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Permission
@@ -32,6 +33,8 @@ internal class BukkitFallbackCommandRegistration(
     portalManager: PortalManager,
 ) {
 
+    private val help = MetroCommandHelp(plugin)
+    private val suggestions = CommandSuggestionSources(plugin, help)
     private val entries: List<Entry> =
         discoverEntries(
             listOf(
@@ -45,10 +48,11 @@ internal class BukkitFallbackCommandRegistration(
     @Throws(ReflectiveOperationException::class)
     fun register() {
         val commandMap = resolveCommandMap()
-        val command = MetroFallbackCommand(plugin, entries)
-        commandMap.register(plugin.name.lowercase(Locale.ROOT), command)
+        commandMap.register(plugin.name.lowercase(Locale.ROOT), createCommand())
         plugin.logger.info("Registered Metro Bukkit fallback commands.")
     }
+
+    fun createCommand(): Command = MetroFallbackCommand(plugin, entries, help, suggestions)
 
     @Throws(ReflectiveOperationException::class)
     private fun resolveCommandMap(): CommandMap {
@@ -90,6 +94,7 @@ internal class BukkitFallbackCommandRegistration(
     }
 
     private class Token(val type: TokenType, val name: String, val aliases: Set<String>) {
+        fun primaryName(): String = name.substringBefore('|').lowercase(Locale.ROOT)
 
         companion object {
             fun literal(raw: String): Token {
@@ -118,6 +123,9 @@ internal class BukkitFallbackCommandRegistration(
         val pattern: List<Token>,
         val permission: Permission?,
     ) {
+        fun leadingWords(): List<String> =
+            pattern.takeWhile { it.type == TokenType.LITERAL }.map { it.primaryName() }
+
         fun literalCount(): Int = pattern.count { it.type == TokenType.LITERAL }
     }
 
@@ -126,6 +134,8 @@ internal class BukkitFallbackCommandRegistration(
     private class MetroFallbackCommand(
         private val plugin: Metro,
         private val entries: List<Entry>,
+        private val help: MetroCommandHelp,
+        private val suggestionSources: CommandSuggestionSources,
     ) : Command("metro", "Metro command", "/metro help", listOf("m")) {
 
         init {
@@ -135,10 +145,7 @@ internal class BukkitFallbackCommandRegistration(
         override fun execute(sender: CommandSender, commandLabel: String, args: Array<out String>): Boolean {
             val match = findMatch(args)
             if (match == null) {
-                sender.sendMessage(plugin.languageManager.getMessage("command.help_header"))
-                sender.sendMessage(plugin.languageManager.getMessage("command.help_line"))
-                sender.sendMessage(plugin.languageManager.getMessage("command.help_stop"))
-                sender.sendMessage(plugin.languageManager.getMessage("command.help_portal"))
+                help.explain(sender, args.toList())
                 return true
             }
 
@@ -148,8 +155,24 @@ internal class BukkitFallbackCommandRegistration(
                 return true
             }
 
+            // 需要玩家上下文的子命令（打开 GUI / 登车等）在控制台无法执行。旧实现把控制台
+            // CommandSender 塞进 Player 参数，反射抛 "argument type mismatch" 并把栈打成 SEVERE；
+            // 这里直接给本地化的“仅玩家可用”提示。
+            if (FallbackCommandInvocation.requiresPlayer(match.entry.method) && sender !is Player) {
+                sender.sendMessage(plugin.languageManager.getMessage("plugin.players_only"))
+                return true
+            }
+
             try {
-                match.entry.method.invoke(match.entry.handler, *buildInvocationArguments(sender, match))
+                match.entry.method.invoke(
+                    match.entry.handler,
+                    *FallbackCommandInvocation.buildArguments(match.entry.method, sender, match.arguments),
+                )
+            } catch (e: InvalidNumberException) {
+                sender.sendMessage(
+                    plugin.languageManager.getMessage("command.guide.invalid_number", mapOf("input" to e.input)),
+                )
+                help.explain(sender, args.toList())
             } catch (e: ReflectiveOperationException) {
                 reportFailure(sender, e)
             } catch (e: RuntimeException) {
@@ -159,14 +182,14 @@ internal class BukkitFallbackCommandRegistration(
         }
 
         private fun reportFailure(sender: CommandSender, error: Throwable) {
-            plugin.logger.log(Level.SEVERE, "Failed to execute fallback Metro command", error)
-            sender.sendMessage(plugin.languageManager.getMessage("command.help_header"))
+            plugin.logger.log(Level.SEVERE, "Failed to execute Metro command", error.cause ?: error)
+            sender.sendMessage(plugin.languageManager.getMessage("command.guide.failed"))
         }
 
         override fun tabComplete(sender: CommandSender, alias: String, args: Array<out String>): List<String> {
             val suggestions = ArrayList<String>()
             for (entry in entries) {
-                addTabSuggestions(entry, args, suggestions)
+                if (help.isVisible(sender, entry.leadingWords())) addTabSuggestions(entry, sender, args, suggestions)
             }
             return suggestions.distinct().sorted()
         }
@@ -222,28 +245,6 @@ internal class BukkitFallbackCommandRegistration(
             return false
         }
 
-        private fun buildInvocationArguments(sender: CommandSender, match: Match): Array<Any?> {
-            val parameters = match.entry.method.parameters
-            val values = arrayOfNulls<Any>(parameters.size)
-            for (index in parameters.indices) {
-                val type = parameters[index].type
-                if (CommandSender::class.java.isAssignableFrom(type)) {
-                    values[index] = sender
-                    continue
-                }
-                if (Player::class.java.isAssignableFrom(type)) {
-                    require(sender is Player) { "Player sender is required" }
-                    values[index] = sender
-                    continue
-                }
-
-                val argument = parameters[index].getAnnotation(Argument::class.java)
-                val rawValue = if (argument == null) null else match.arguments[argument.value]
-                values[index] = convertValue(type, rawValue)
-            }
-            return values
-        }
-
         private fun firstPermission(permission: Permission?): String? {
             if (permission == null || permission.value.isEmpty()) {
                 return null
@@ -251,20 +252,7 @@ internal class BukkitFallbackCommandRegistration(
             return permission.value[0]
         }
 
-        private fun convertValue(type: Class<*>, rawValue: String?): Any? {
-            if (rawValue == null) {
-                return null
-            }
-            return when (type) {
-                String::class.java -> rawValue
-                Integer::class.java, Integer.TYPE -> rawValue.toInt()
-                java.lang.Double::class.java, java.lang.Double.TYPE -> rawValue.toDouble()
-                java.lang.Float::class.java, java.lang.Float.TYPE -> rawValue.toFloat()
-                else -> rawValue
-            }
-        }
-
-        private fun addTabSuggestions(entry: Entry, args: Array<out String>, suggestions: MutableList<String>) {
+        private fun addTabSuggestions(entry: Entry, sender: CommandSender, args: Array<out String>, suggestions: MutableList<String>) {
             if (args.isEmpty()) {
                 return
             }
@@ -273,7 +261,8 @@ internal class BukkitFallbackCommandRegistration(
                 val current = argIndex == args.size - 1
                 if (token.type == TokenType.LITERAL) {
                     if (current) {
-                        addMatching(suggestions, token.aliases, args[argIndex])
+                        // Only the full name: offering its one-letter alias too is noise.
+                        addMatching(suggestions, listOf(token.primaryName()), args[argIndex])
                         return
                     }
                     if (argIndex >= args.size || !token.aliases.contains(args[argIndex].lowercase(Locale.ROOT))) {
@@ -283,57 +272,22 @@ internal class BukkitFallbackCommandRegistration(
                     continue
                 }
                 if (current) {
-                    addMatching(suggestions, suggestionsForArgument(token.name), args[argIndex])
+                    addMatching(suggestions, suggestionsFor(entry.method, token.name, sender), args[argIndex])
                     return
                 }
                 argIndex++
             }
         }
 
-        private fun addMatching(
-            suggestions: MutableList<String>,
-            candidates: Collection<String>,
-            prefix: String,
-        ) {
-            val normalizedPrefix = prefix.lowercase(Locale.ROOT)
-            for (candidate in candidates) {
-                if (candidate.lowercase(Locale.ROOT).startsWith(normalizedPrefix)) {
-                    suggestions.add(candidate)
-                }
-            }
+        private fun addMatching(suggestions: MutableList<String>, candidates: Collection<String>, prefix: String) {
+            suggestions.addAll(CubexCommandSuggestions.matching(candidates, prefix))
         }
 
-        private fun suggestionsForArgument(name: String): Collection<String> =
-            when (name) {
-                "lineIds", "lineId", "sourceId" -> plugin.lineManager.getAllLines().map { it.id }
-                "stopIds", "stopId" -> ArrayList(plugin.stopManager.getAllStopIds())
-                "portalIds", "portalId", "id1", "id2" ->
-                    plugin.portalManager?.getAllPortals().orEmpty().map { it.id }.sorted()
-                "playerName" -> Bukkit.getOnlinePlayers().map { it.name }.sorted()
-                "page" -> listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
-                "color" -> LINE_COLORS
-                "mode" -> listOf("status", "on", "off", "enable", "disable", "enabled", "disabled", "true", "false")
-                "titleType" -> TITLE_TYPES
-                "titleKey" -> TITLE_KEYS
-                "action" -> listOf("allow", "deny")
-                "index" -> listOf("0", "1", "2", "3", "4", "5", "10")
-                "yaw" -> listOf("0", "90", "180", "-90")
-                "speed" -> listOf("0.4", "0.8", "1.0", "1.2")
-                "price" -> listOf("0", "1", "2", "5", "10")
-                "priceModes" -> listOf("flat", "distance", "interval")
-                "lineStatusValues" -> listOf("normal", "suspended", "maintenance")
-                else -> emptyList()
+        private fun suggestionsFor(method: Method, argumentName: String, sender: CommandSender): Collection<String> {
+            val argument = method.parameters.firstNotNullOfOrNull { parameter ->
+                parameter.getAnnotation(Argument::class.java)?.takeIf { it.value == argumentName }
             }
-
-        private companion object {
-            val LINE_COLORS =
-                listOf(
-                    "&0", "&1", "&2", "&3", "&4", "&5", "&6", "&7",
-                    "&8", "&9", "&a", "&b", "&c", "&d", "&e", "&f",
-                    "&#55AAFF",
-                )
-            val TITLE_TYPES: List<String> = StopCommandService.TITLE_TYPES.sorted()
-            val TITLE_KEYS: List<String> = StopCommandService.TITLE_KEYS.sorted()
+            return argument?.let { suggestionSources.values(it.suggestions, sender) }.orEmpty()
         }
     }
 }

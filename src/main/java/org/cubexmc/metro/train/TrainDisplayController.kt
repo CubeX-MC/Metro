@@ -15,7 +15,6 @@ import org.cubexmc.metro.manager.LineManager
 import org.cubexmc.metro.model.Line
 import org.cubexmc.metro.model.Stop
 import org.cubexmc.metro.util.ColorUtil
-import org.cubexmc.metro.util.SchedulerUtil
 import org.cubexmc.metro.util.SoundUtil
 import org.cubexmc.metro.util.MetroTextRenderer
 import org.cubexmc.metro.util.TextUtil
@@ -268,7 +267,11 @@ class TrainDisplayController(private val plugin: Metro) : Listener {
         if (movementTask != null) {
             return movementTask.scheduleSessionTask(task, delay, period)
         }
-        return SchedulerUtil.entityRun(plugin, minecart, task, delay, period)
+        return if (period <= 0L) {
+            plugin.taskScheduler.runAtEntityLater(minecart, task, delay)
+        } else {
+            plugin.taskScheduler.runAtEntityTimer(minecart, task, delay, period)
+        }
     }
 
     private fun playWaitingSoundOnce(passenger: Player?) {

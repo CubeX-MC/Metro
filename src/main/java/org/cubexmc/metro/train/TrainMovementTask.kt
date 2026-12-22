@@ -22,7 +22,6 @@ import org.cubexmc.metro.model.PriceRule
 import org.cubexmc.metro.model.Stop
 import org.cubexmc.metro.service.TicketService
 import org.cubexmc.metro.util.MinecartEjector
-import org.cubexmc.metro.util.SchedulerUtil
 
 /**
  * Controls one event-driven train ride from a stop to the next stop.
@@ -102,7 +101,7 @@ class TrainMovementTask @JvmOverloads constructor(
             cancel()
             return
         }
-        SchedulerUtil.entityRun(session.plugin, minecart, Runnable { removeMinecartAndCancel() }, 0L, -1L)
+        session.plugin.taskScheduler.runAtEntity(minecart, Runnable { removeMinecartAndCancel() })
     }
 
     fun transferMinecart(newCart: Minecart) {

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.logging.Logger;
@@ -12,6 +14,7 @@ import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Server;
 import org.bukkit.event.server.ServiceRegisterEvent;
 import org.bukkit.event.server.ServiceUnregisterEvent;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicesManager;
 import org.cubexmc.core.CubexLogger;
@@ -19,6 +22,23 @@ import org.cubexmc.metro.Metro;
 import org.junit.jupiter.api.Test;
 
 class VaultIntegrationTest {
+
+    /** Metro only soft-depends on Vault, so without it none of Vault's classes may be touched. */
+    @Test
+    void shouldStartWithoutVault() {
+        Metro plugin = mock(Metro.class);
+        Server server = mock(Server.class);
+        PluginManager plugins = mock(PluginManager.class);
+        when(plugin.getServer()).thenReturn(server);
+        when(server.getPluginManager()).thenReturn(plugins);
+
+        VaultIntegration integration = new VaultIntegration(plugin);
+
+        assertFalse(integration.isEnabled());
+        assertFalse(integration.registerEventsIfAvailable());
+        verify(plugins, never()).registerEvents(integration, plugin);
+        verify(server, never()).getServicesManager();
+    }
 
     @Test
     void shouldRefreshProviderWhenEconomyServiceRegistersAndUnregisters() {
@@ -29,7 +49,10 @@ class VaultIntegrationTest {
         RegisteredServiceProvider<Economy> registration = mock(RegisteredServiceProvider.class);
         Economy economy = mock(Economy.class);
 
+        PluginManager plugins = mock(PluginManager.class);
         when(plugin.getServer()).thenReturn(server);
+        when(server.getPluginManager()).thenReturn(plugins);
+        when(plugins.isPluginEnabled("Vault")).thenReturn(true);
         // refresh() rebuilds the cubex-economy wrapper, which needs the plugin's structured logger.
         when(plugin.log()).thenReturn(new CubexLogger(Logger.getLogger("VaultIntegrationTest")));
         when(server.getServicesManager()).thenReturn(services);

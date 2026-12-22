@@ -6,7 +6,7 @@ import kotlin.math.pow
 import org.bukkit.Instrument
 import org.bukkit.Note
 import org.bukkit.entity.Player
-import org.bukkit.plugin.java.JavaPlugin
+import org.cubexmc.metro.Metro
 
 /**
  * 声音工具类，用于处理音符序列的播放
@@ -20,7 +20,7 @@ object SoundUtil {
      * @param noteSequence 音符序列
      */
     @JvmStatic
-    fun playNoteSequence(plugin: JavaPlugin, player: Player?, noteSequence: List<String>?) {
+    fun playNoteSequence(plugin: Metro, player: Player?, noteSequence: List<String>?) {
         playNoteSequence(plugin, player, noteSequence, 0)
     }
 
@@ -33,7 +33,7 @@ object SoundUtil {
      * @param initialDelay 整个音符序列的初始延迟（ticks）
      */
     @JvmStatic
-    fun playNoteSequence(plugin: JavaPlugin, player: Player?, noteSequence: List<String>?, initialDelay: Int) {
+    fun playNoteSequence(plugin: Metro, player: Player?, noteSequence: List<String>?, initialDelay: Int) {
         if (player == null || !player.isOnline || noteSequence == null || noteSequence.isEmpty()) {
             return
         }
@@ -57,9 +57,8 @@ object SoundUtil {
                 val delay = if (parts.size > 4) parts[4].trim().toInt() else 0
                 totalDelay += delay.toLong()
 
-                // 使用延迟任务播放音符
-                SchedulerUtil.regionRun(
-                    plugin,
+                // 使用区域调度器延迟播放音符
+                plugin.taskScheduler.runAtLocationLater(
                     player.location,
                     Runnable {
                         if ("NOTE" == type) {
@@ -70,7 +69,6 @@ object SoundUtil {
                         }
                     },
                     totalDelay,
-                    -1,
                 )
             } catch (e: NumberFormatException) {
                 // 忽略格式不正确的音符

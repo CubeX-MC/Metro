@@ -5,13 +5,13 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Entity
 import org.cubexmc.metro.Metro
 import org.cubexmc.metro.command.newcmd.LineCommand
+import org.cubexmc.metro.command.newcmd.MetroCommandHelp
 import org.cubexmc.metro.command.newcmd.MetroMainCommand
 import org.cubexmc.metro.command.newcmd.PortalCommand
 import org.cubexmc.metro.command.newcmd.StopCommand
 import org.cubexmc.metro.manager.LineManager
 import org.cubexmc.metro.manager.PortalManager
 import org.cubexmc.metro.manager.StopManager
-import org.cubexmc.metro.service.StopCommandService
 import org.cubexmc.metro.util.VersionUtil
 import org.incendo.cloud.CommandManager
 import org.incendo.cloud.SenderMapper
@@ -51,7 +51,9 @@ class CommandRegistration(
             val commandManager = createCommandManager()
             val annotationParser = AnnotationParser(commandManager, CommandSender::class.java)
 
-            registerSuggestionProviders(commandManager)
+            val help = MetroCommandHelp(plugin)
+            registerSuggestionProviders(commandManager, help)
+            CloudCommandErrors(plugin, help).install(commandManager)
             annotationParser.parse(
                 MetroMainCommand(plugin, lineManager, stopManager),
                 LineCommand(plugin, lineManager, stopManager),
@@ -190,41 +192,15 @@ class CommandRegistration(
         )
     }
 
-    private fun registerSuggestionProviders(commandManager: CommandManager<CommandSender>) {
-        val registry = commandManager.parserRegistry()
-        registry.registerSuggestionProvider("lineIds") { _, _ -> toSuggestionsFuture(lineIdSuggestions()) }
-        registry.registerSuggestionProvider("stopIds") { _, _ -> toSuggestionsFuture(stopIdSuggestions()) }
-        registry.registerSuggestionProvider("portalIds") { _, _ -> toSuggestionsFuture(portalIdSuggestions()) }
-        registry.registerSuggestionProvider("playerNames") { _, _ -> toSuggestionsFuture(playerNameSuggestions()) }
-        registry.registerSuggestionProvider("players") { _, _ -> toSuggestionsFuture(playerNameSuggestions()) }
-        registry.registerSuggestionProvider("lineColors") { _, _ -> toSuggestionsFuture(LINE_COLORS) }
-        registry.registerSuggestionProvider("protectModes") { _, _ -> toSuggestionsFuture(PROTECT_MODES) }
-        registry.registerSuggestionProvider("titleTypes") { _, _ ->
-            toSuggestionsFuture(StopCommandService.TITLE_TYPES.sorted())
+    private fun registerSuggestionProviders(commandManager: CommandManager<CommandSender>, help: MetroCommandHelp) {
+        val sources = CommandSuggestionSources(plugin, help)
+        for (name in sources.names) {
+            commandManager.parserRegistry().registerSuggestionProvider(name) { context, _ ->
+                val values = sources.values(name, context.sender())
+                CompletableFuture.completedFuture(values.map { Suggestion.suggestion(it) })
+            }
         }
-        registry.registerSuggestionProvider("titleKeys") { _, _ ->
-            toSuggestionsFuture(StopCommandService.TITLE_KEYS.sorted())
-        }
-        registry.registerSuggestionProvider("linkActions") { _, _ -> toSuggestionsFuture(listOf("allow", "deny")) }
-        registry.registerSuggestionProvider("pageNumbers") { _, _ -> toSuggestionsFuture(PAGE_NUMBERS) }
-        registry.registerSuggestionProvider("stopIndexes") { _, _ -> toSuggestionsFuture(STOP_INDEXES) }
-        registry.registerSuggestionProvider("yawValues") { _, _ -> toSuggestionsFuture(YAW_VALUES) }
-        registry.registerSuggestionProvider("speedValues") { _, _ -> toSuggestionsFuture(SPEED_VALUES) }
-        registry.registerSuggestionProvider("priceValues") { _, _ -> toSuggestionsFuture(PRICE_VALUES) }
-        registry.registerSuggestionProvider("priceModes") { _, _ -> toSuggestionsFuture(PRICE_MODES) }
-        registry.registerSuggestionProvider("lineStatusValues") { _, _ -> toSuggestionsFuture(LINE_STATUS_VALUES) }
     }
-
-    private fun lineIdSuggestions(): List<String> = lineManager.getAllLines().map { it.id }
-
-    private fun stopIdSuggestions(): List<String> = ArrayList(stopManager.getAllStopIds())
-
-    private fun portalIdSuggestions(): List<String> = portalManager.getAllPortals().map { it.id }.sorted()
-
-    private fun playerNameSuggestions(): List<String> = Bukkit.getOnlinePlayers().map { it.name }.sorted()
-
-    private fun toSuggestionsFuture(values: Iterable<String>): CompletableFuture<List<Suggestion>> =
-        CompletableFuture.completedFuture(values.map { Suggestion.suggestion(it) })
 
     data class Result(
         private val commandManager: CommandManager<CommandSender>?,
@@ -239,21 +215,5 @@ class CommandRegistration(
         const val FALLBACK_MAJOR = 26
         const val FALLBACK_MINOR = 1
         const val FALLBACK_PATCH = 0
-
-        val LINE_COLORS =
-            listOf(
-                "&0", "&1", "&2", "&3", "&4", "&5", "&6", "&7",
-                "&8", "&9", "&a", "&b", "&c", "&d", "&e", "&f",
-                "&#55AAFF",
-            )
-        val PROTECT_MODES =
-            listOf("status", "on", "off", "enable", "disable", "enabled", "disabled", "true", "false")
-        val PAGE_NUMBERS = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
-        val STOP_INDEXES = listOf("0", "1", "2", "3", "4", "5", "10")
-        val YAW_VALUES = listOf("0", "90", "180", "-90")
-        val SPEED_VALUES = listOf("0.4", "0.8", "1.0", "1.2")
-        val PRICE_VALUES = listOf("0", "1", "2", "5", "10")
-        val PRICE_MODES = listOf("flat", "distance", "interval")
-        val LINE_STATUS_VALUES = listOf("normal", "suspended", "maintenance")
     }
 }

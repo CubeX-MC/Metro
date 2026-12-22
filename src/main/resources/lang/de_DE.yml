@@ -1,4 +1,4 @@
-lang-version: 4
+lang-version: 5
 # Metro Plugin Deutsche Sprachdatei
 
 # Grundinformationen
@@ -6,11 +6,20 @@ plugin:
   enabled: "<green>Metro Plugin aktiviert!"
   disabled: "<red>Metro Plugin deaktiviert!"
   reload: "<green>Konfiguration erfolgreich neu geladen."
+  reload_failed: "<red>Neuladen abgebrochen: Die Konfiguration konnte nicht aktualisiert werden. Siehe Server-Log."
   no_permission: "<red>Du hast keine Berechtigung, diesen Befehl zu verwenden."
   players_only: "<red>Dieser Befehl kann nur von Spielern verwendet werden."
 
 # Befehlsbezogene Nachrichten
 command:
+  guide:
+    unknown: "<red>Unbekannter Unterbefehl: <white><input>"
+    did_you_mean: "<gray>Meintest du: <yellow><command> <dark_gray>(zum Einfügen klicken)"
+    usage: "<red>Argumente fehlen oder sind ungültig. Verwendung:"
+    click_hint: "<gray>Klicken, um <yellow><command> <gray>einzufügen"
+    page: "<gray>Seite <page>/<pages> · <yellow>Zum Blättern klicken <dark_gray>(<command>)"
+    invalid_number: "<red>Hier wird eine Zahl benötigt: <white><input>"
+    failed: "<red>Der Befehl ist fehlgeschlagen. Details stehen im Server-Log."
   # Hauptbefehl Hilfe
   help_header: "<green>===== Metro Administrator Befehl Hilfe ====="
   help_line: "<green>Befehl: <gold>/m line <white>- Metro-Linien verwalten (verwende /m line für Unterbefehle)"
@@ -366,6 +375,7 @@ stop:
   stop_not_found: "<red>Haltebereich nicht gefunden: <stop_id>"
   stoppoint_not_set: "<red>Haltebereich <stop_name> hat keinen Haltepunkt festgelegt."
   tp_success: "<green>Teleportation zu <stop_name> abgeschlossen."
+  tp_no_point: "<red>Für die Haltestelle <stop_name> ist noch kein Haltepunkt gesetzt, Teleportieren ist nicht möglich."
   
   # Benutzerdefinierte Titel bezogen
   title_type_invalid: "<red>Ungültiger Titel-Typ: <title_type>"

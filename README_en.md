@@ -27,7 +27,7 @@
 
 Metro is a Minecraft subway transit plugin. Administrators can create automated subway networks. Players can right-click a powered rail to summon a minecart and ride automatically.
 
-Supports Paper 1.18+ and Folia.
+Supports Paper 1.18+ and Folia. Startup, a set of console commands and reload were checked on Paper 26.4.1 (alpha build).
 
 Run `/m` or `/metro` to open the management GUI directly. Use `/m help` for command help.
 

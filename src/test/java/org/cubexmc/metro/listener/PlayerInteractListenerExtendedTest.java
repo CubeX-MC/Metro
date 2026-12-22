@@ -63,6 +63,7 @@ class PlayerInteractListenerExtendedTest {
     @BeforeEach
     void setUp() {
         plugin = mock(Metro.class);
+        when(plugin.getTaskScheduler$Metro()).thenReturn(mock(org.cubexmc.scheduler.CubexScheduler.class));
         configFacade = mock(ConfigFacade.class);
         languageManager = mock(LanguageManager.class);
         selectionManager = mock(SelectionManager.class);
